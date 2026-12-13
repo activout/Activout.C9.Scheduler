@@ -163,6 +163,30 @@ overrides. Exit code 0 on success, 1 if any operation or schedule failed, 2 on i
 The CLI does not take the distributed lock; running it alongside the service is safe because
 reconciliation is idempotent.
 
+## Verifying packages
+
+NuGet.org signs every package it serves, and each package also has a
+[build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations)
+that links it to this repository, workflow and commit. Versions before 1.0.1 have no attestation.
+
+Check the NuGet.org signature first:
+
+```bash
+curl -fLo package.nupkg https://api.nuget.org/v3-flatcontainer/activout.c9.scheduler/1.0.1/activout.c9.scheduler.1.0.1.nupkg
+dotnet nuget verify package.nupkg --all -v normal
+```
+
+Then check the attestation. NuGet.org's signature is a file added to the package, which changes its hash, so remove
+that file first:
+
+```bash
+zip -d package.nupkg .signature.p7s
+gh attestation verify package.nupkg -R activout/Activout.C9.Scheduler
+```
+
+The `.nupkg` files on the [GitHub releases](https://github.com/activout/Activout.C9.Scheduler/releases) don't have that signature, so
+`gh attestation verify` works on them as they are.
+
 ## License
 
 MIT
